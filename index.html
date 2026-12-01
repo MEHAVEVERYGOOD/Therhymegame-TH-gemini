@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>THE RHYME GAME - Ultimate Thai Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700;800&family=Poppins:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-top: #5835c9;
+    --bg-bottom: #2a1370;
+    --slot-dark: #1d0d4f;
+    --slot-empty: #6b4ce6;
+    --slot-active-empty: #e2dcff;
+    --word-bg: #ff9f1c;
+    --word-shadow: #c96a00;
+    --ball-glow: rgba(255, 190, 11, 0.85);
+    --card-bg: rgba(18, 8, 52, 0.82);
+    --accent-pink: #ff4d6d;
+    --accent-cyan: #00f5d4;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: 'Kanit', sans-serif;
+    background: radial-gradient(circle at 50% 15%, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    color: #ffffff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    overflow-x: hidden;
+    transition: box-shadow 0.08s ease;
+  }
+
+  body.kick-pulse {
+    box-shadow: inset 0 0 45px rgba(255, 159, 28, 0.25);
+  }
+
+  /* Top Navigation */
+  .top-bar {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 10;
+  }
+
+  .top-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .icon-btn {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: white;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .icon-btn:hover { background: rgba(255, 255, 255, 0.25); }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn.recording {
+    background: var(--accent-pink);
+    animation: pulseRec 1s infinite;
+  }
+
+  @keyframes pulseRec {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 77, 109, 0.7); }
+    50% { box-shadow: 0 0 0 8px rgba(255, 77, 109, 0); }
+  }
+
+  .logo-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .logo-pill {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 900;
+    font-size: 0.95rem;
+    letter-spacing: 1px;
+    padding: 1px 12px;
+    border-radius: 7px;
+    line-height: 1.25;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.3);
+  }
+  .logo-pill:nth-child(1) { background: #fff3d6; color: #251361; transform: rotate(-1.5deg); }
+  .logo-pill:nth-child(2) { background: #190b47; color: #ffffff; font-size: 1.1rem; z-index: 2; margin: -2px 0; }
+  .logo-pill:nth-child(3) { background: #fff3d6; color: #251361; transform: rotate(1.5deg); }
+
+  /* Status Pills (Topic & Cypher Turn) */
+  .status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+    min-height: 28px;
+  }
+
+  .pill-badge {
+    background: rgba(255, 255, 255, 0.13);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    display: none;
+    align-items: center;
+    gap: 6px;
+  }
+  .pill-badge.visible { display: flex; }
+  .pill-tag {
+    background: #ff9f1c;
+    color: #1f1147;
+    font-weight: 800;
+    font-size: 0.7rem;
+    padding: 1px 7px;
+    border-radius: 8px;
+  }
+  .pill-tag.cypher {
+    background: var(--accent-cyan);
+    color: #120834;
+  }
+
+  /* Main Game Grid */
+  .game-arena {
+    position: relative;
+    width: 100%;
+    max-width: 500px;
+    margin: auto 0;
+    padding-top: 32px;
+  }
+
+  .bouncing-ball {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff099, #ff9f1c 58%, #d96b00 100%);
+    box-shadow: 0 5px 15px var(--ball-glow);
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 20;
+    opacity: 0;
+    transition: opacity 0.15s;
+    will-change: transform;
+  }
+  .bouncing-ball.active { opacity: 1; }
+
+  .grid-container {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .beat-row {
+    display: grid;
+    grid-template-columns: 20px repeat(4, 1fr) 20px;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .row-num {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.45);
+    text-align: center;
+  }
+
+  .slot {
+    height: 45px;
+    border-radius: 10px;
+    background: var(--slot-empty);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1f1147;
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+    transition: transform 0.07s ease, background-color 0.07s ease;
+    padding: 0 4px;
+    text-align: center;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .beat-row[data-row="0"] .slot {
+    background: var(--slot-dark);
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.4);
+  }
+
+  .slot.has-word {
+    background: var(--word-bg);
+    color: #1a0d40;
+    box-shadow: 0 4px 0 var(--word-shadow);
+    font-size: 1.12rem;
+  }
+
+  .slot.beat-hit { transform: scale(1.07); }
+  .beat-row[data-row="0"] .slot.beat-hit { background: var(--slot-active-empty); }
+  .slot:not(.has-word).beat-hit { background: #9b82f5; }
+  .slot.has-word.beat-hit {
+    background: #ffe066;
+    box-shadow: 0 4px 14px rgba(255, 224, 102, 0.75);
+  }
+
+  .next-preview {
+    text-align: center;
+    font-size: 0.82rem;
+    color: rgba(255, 255, 255, 0.75);
+    margin-top: 10px;
+    min-height: 20px;
+  }
+  .next-preview span {
+    color: #ffd166;
+    font-weight: 600;
+  }
+
+  /* Audio Recording Toast / Mini Player */
+  .rec-bar {
+    width: 100%;
+    max-width: 520px;
+    background: rgba(255, 77, 109, 0.18);
+    border: 1px solid rgba(255, 77, 109, 0.45);
+    border-radius: 14px;
+    padding: 8px 14px;
+    margin-bottom: 8px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.82rem;
+  }
+  .rec-bar.visible { display: flex; }
+  .rec-bar audio {
+    height: 30px;
+    flex: 1;
+    max-width: 240px;
+  }
+  .rec-dl {
+    background: var(--accent-pink);
+    color: white;
+    text-decoration: none;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.78rem;
+  }
+
+  /* Bottom Music Dock */
+  .player-dock {
+    width: 100%;
+    max-width: 520px;
+    background: var(--card-bg);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+
+  .visualizer-strip {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 3px;
+    height: 16px;
+    overflow: hidden;
+  }
+  .vis-bar {
+    width: 4px;
+    height: 3px;
+    background: linear-gradient(180deg, #ffd166, #ff9f1c);
+    border-radius: 2px;
+    transition: height 0.06s ease;
+  }
+
+  .player-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .track-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .album-art {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #8364f0, #4323ad);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Poppins', sans-serif;
+    font-weight: 900;
+    font-size: 0.52rem;
+    line-height: 1.1;
+    flex-shrink: 0;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+  }
+  .album-art::before {
+    content: '';
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ffb703;
+    margin-bottom: 2px;
+  }
+
+  .track-text { overflow: hidden; }
+  .track-title {
+    font-weight: 700;
+    font-size: 0.96rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .track-sub {
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.65);
+  }
+
+  .controls-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .reroll-btn {
+    background: rgba(255, 255, 255, 0.14);
+    border: none;
+    color: white;
+    padding: 0 11px;
+    height: 40px;
+    border-radius: 20px;
+    font-family: 'Kanit', sans-serif;
+    font-weight: 600;
+    font-size: 0.82rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .reroll-btn:hover { background: rgba(255, 255, 255, 0.24); }
+
+  .play-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #251361;
+    border: none;
+    font-size: 1.15rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    transition: transform 0.1s;
+  }
+  .play-btn:active { transform: scale(0.92); }
+
+  .quick-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.8);
+  }
+  .quick-bar input[type="range"] {
+    flex: 1;
+    accent-color: #ff9f1c;
+    height: 5px;
+    cursor: pointer;
+  }
+  .bpm-badge {
+    background: rgba(255, 159, 28, 0.22);
+    color: #ffd166;
+    padding: 2px 8px;
+    border-radius: 8px;
+    font-weight: 700;
+    min-width: 66px;
+    text-align: center;
+  }
+  .tap-btn {
+    background: rgba(255,255,255,0.16);
+    border: none;
+    color: white;
+    padding: 3px 9px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tap-btn:active { background: #ff9f1c; color: #1f1147; }
+
+  /* Settings Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 4, 30, 0.84);
+    backdrop-filter: blur(6px);
+    z-index: 100;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .settings-sheet {
+    background: #201054;
+    width: 100%;
+    max-width: 540px;
+    max-height: 88vh;
+    border-radius: 24px 24px 0 0;
+    padding: 18px 20px 28px;
+    overflow-y: auto;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    animation: slideUp 0.22s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+  }
+  .sheet-header h2 { font-size: 1.15rem; }
+
+  .setting-group { margin-bottom: 18px; }
+  .setting-label {
+    font-size: 0.86rem;
+    color: #d5c9ff;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+  }
+
+  .chip-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .chip-grid.three-col { grid-template-columns: repeat(3, 1fr); }
+
+  .chip {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1.5px solid rgba(255, 255, 255, 0.12);
+    color: white;
+    padding: 8px 10px;
+    border-radius: 12px;
+    font-family: 'Kanit', sans-serif;
+    font-size: 0.83rem;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.14s;
+  }
+  .chip.active {
+    background: #ff9f1c;
+    border-color: #ffd166;
+    color: #1c0e45;
+    font-weight: 700;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .input-row input[type="text"] {
+    flex: 1;
+    background: rgba(0, 0, 0, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 10px;
+    padding: 8px 12px;
+    color: white;
+    font-family: 'Kanit', sans-serif;
+    font-size: 0.88rem;
+  }
+  .btn-action {
+    background: #ff9f1c;
+    color: #1c0e45;
+    border: none;
+    border-radius: 10px;
+    padding: 0 14px;
+    font-family: 'Kanit', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-secondary {
+    background: rgba(255,255,255,0.14);
+    color: white;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-family: 'Kanit', sans-serif;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  .custom-list-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .custom-tag {
+    background: rgba(255,255,255,0.12);
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .custom-tag span {
+    color: #ff6b6b;
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  .file-upload-box {
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px dashed rgba(255, 255, 255, 0.3);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+    margin-top: 8px;
+  }
+  .file-upload-box input[type="file"] {
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <div class="top-bar">
+    <div class="top-actions">
+      <button class="icon-btn" id="btnHelp" title="วิธีเล่น">?</button>
+      <button class="icon-btn" id="btnRecord" title="อัดเสียงแร็ปสด">🎙️</button>
+    </div>
+
+    <div class="logo-stack">
+      <div class="logo-pill">THE</div>
+      <div class="logo-pill">RHYME</div>
+      <div class="logo-pill">GAME</div>
+    </div>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="btnCypherQuick" title="โหมดดวล 2 คน">👥</button>
+      <button class="icon-btn" id="btnSettings" title="ตั้งค่า & คลังคำ">⚙️</button>
+    </div>
+  </div>
+
+  <!-- Status Pills (Topic & Cypher Turn) -->
+  <div class="status-bar">
+    <div class="pill-badge" id="cypherBanner">
+      <span class="pill-tag cypher">คิวแร็ป</span>
+      <span id="cypherText">Player 1 (รอบ 1/1)</span>
+    </div>
+    <div class="pill-badge" id="topicBanner">
+      <span class="pill-tag">หัวข้อ</span>
+      <span id="topicText">ชีวิตช่วงสอบไฟนอล</span>
+      <span style="cursor:pointer;" id="btnNewTopic" title="สุ่มหัวข้อใหม่">🔄</span>
+    </div>
+  </div>
+
+  <!-- Main Rhythm Arena -->
+  <div class="game-arena" id="gameArena">
+    <div class="bouncing-ball" id="ball"></div>
+    <div class="grid-container" id="gridContainer"></div>
+    <div class="next-preview" id="nextPreview"></div>
+  </div>
+
+  <!-- Recorded Audio Playback Bar -->
+  <div class="rec-bar" id="recBar">
+    <span>🎧 เสียงที่อัด:</span>
+    <audio id="recAudio" controls></audio>
+    <a class="rec-dl" id="recDownload" download="my-freestyle.webm">โหลด</a>
+  </div>
+
+  <!-- Bottom Music & Control Dock -->
+  <div class="player-dock">
+    <div class="visualizer-strip" id="visualizerStrip"></div>
+
+    <div class="player-main">
+      <div class="track-info">
+        <div class="album-art">RHYME<br>PRO</div>
+        <div class="track-text">
+          <div class="track-title" id="currentBeatName">Boom Bap 90s</div>
+          <div class="track-sub" id="currentModeSub">ลงท้าย 1 คำ • เปลี่ยนทุก 1 รอบ</div>
+        </div>
+      </div>
+      <div class="controls-group">
+        <button class="reroll-btn" id="btnReroll" title="สุ่มคำชุดใหม่ทันที">🎲 สุ่มคำ</button>
+        <button class="play-btn" id="btnPlay">▶</button>
+      </div>
+    </div>
+
+    <div class="quick-bar">
+      <span>BPM</span>
+      <input type="range" id="bpmSlider" min="55" max="160" value="88">
+      <span class="bpm-badge" id="bpmDisplay">88 BPM</span>
+      <button class="tap-btn" id="btnTapTempo">TAP</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="settings-sheet">
+      <div class="sheet-header">
+        <h2>🎛️ ตั้งค่าขั้นสูง & คลังคำศัพท์</h2>
+        <button class="icon-btn" id="btnCloseSettings">✕</button>
+      </div>
+
+      <!-- 1. Beat Genre -->
+      <div class="setting-group">
+        <div class="setting-label">
+          <span>🎵 แนวดนตรีสังเคราะห์ (10 Styles)</span>
+          <span id="wordCountBadge" style="color:#ffd166;">คลังคำ: 0 คำ</span>
+        </div>
+        <div class="chip-grid" id="genreChips">
+          <div class="chip active" data-genre="boombap" data-bpm="88">🥁 Boom Bap 90s</div>
+          <div class="chip" data-genre="trap" data-bpm="70">🔥 Modern Trap (Half)</div>
+          <div class="chip" data-genre="lofi" data-bpm="78">☕ Lo-Fi Chillhop</div>
+          <div class="chip" data-genre="rnb" data-bpm="84">🎹 R&B / Neo-Soul</div>
+          <div class="chip" data-genre="drill" data-bpm="72">⚡ UK Drill Slide</div>
+          <div class="chip" data-genre="thaitrap" data-bpm="82">🇹🇭 Thai Trap (สามช่า/ฉิ่ง)</div>
+          <div class="chip" data-genre="jersey" data-bpm="135">👟 Jersey Club Bounce</div>
+          <div class="chip" data-genre="reggaeton" data-bpm="96">🌴 Reggaeton Dembow</div>
+          <div class="chip" data-genre="synth" data-bpm="102">🌆 Synth Pop Rap</div>
+          <div class="chip" data-genre="metro" data-bpm="90">⏱️ Metronome ล้วน</div>
+        </div>
+
+        <!-- Custom Audio File Upload -->
+        <div class="file-upload-box">
+          <label for="audioFileInput" class="btn-secondary" style="display:inline-block; cursor:pointer;">
+            📂 โหลดไฟล์เพลง MP3 / WAV ของตัวเองมาใช้เป็นบีต
+          </label>
+          <input type="file" id="audioFileInput" accept="audio/*">
+          <div id="customAudioName" style="font-size:0.76rem; color:#ffd166; margin-top:5px;"></div>
+        </div>
+      </div>
+
+      <!-- 2. Rhyme Mode -->
+      <div class="setting-group">
+        <div class="setting-label"><span>🎤 รูปแบบการลงคำสัมผัส (Rhyme Layout)</span></div>
+        <div class="chip-grid" id="modeChips">
+          <div class="chip active" data-mode="end1">1 คำลงท้าย (ช่อง 4)</div>
+          <div class="chip" data-mode="end2">2 คำคู่ติด (ช่อง 3-4)</div>
+          <div class="chip" data-mode="cross24">สัมผัสสลับ (ช่อง 2 & 4)</div>
+          <div class="chip" data-mode="chaos">สุ่มตำแหน่ง (Chaos)</div>
+        </div>
+      </div>
+
+      <!-- 3. Loop, Topic & Cypher Mode -->
+      <div class="setting-group">
+        <div class="setting-label"><span>👥 โหมดดวลเพื่อน (Cypher) & ตัวเสริม</span></div>
+        <div class="chip-grid three-col" id="extraChips">
+          <div class="chip active" data-loop="1">เปลี่ยนคำทุก 1 รอบ</div>
+          <div class="chip" data-loop="2">เปลี่ยนคำทุก 2 รอบ</div>
+          <div class="chip" id="toggleTopicChip">💡 สุ่มหัวข้อแร็ป</div>
+        </div>
+        <div class="input-row" style="margin-top:10px;">
+          <input type="text" id="cypherPlayersInput" placeholder="ชื่อผู้เล่นคั่นด้วยลูกน้ำ เช่น บอส, เจมส์" value="Player 1, Player 2">
+          <button class="btn-action" id="btnToggleCypher">เปิดโหมดดวล</button>
+        </div>
+      </div>
+
+      <!-- 4. Word Bank Categories -->
+      <div class="setting-group">
+        <div class="setting-label"><span>📚 หมวดคำศัพท์ภาษาไทย (เลือกผสมได้)</span></div>
+        <div class="chip-grid" id="catChips">
+          <div class="chip active" data-cat="oneSyl">คำ 1 พยางค์ (โฟลวง่าย)</div>
+          <div class="chip active" data-cat="twoSyl">คำ 2 พยางค์ (ไพเราะ/อารมณ์)</div>
+          <div class="chip active" data-cat="threeSyl">คำ 3 พยางค์ (สายลึก/คมคาย)</div>
+          <div class="chip active" data-cat="street">สายแร็ป/สแลง/ดุดัน</div>
+        </div>
+      </div>
+
+      <!-- 5. Custom Rhyme Sets + Export/Import -->
+      <div class="setting-group">
+        <div class="setting-label">
+          <span>✍️ เพิ่มชุดคำคล้องจองเอง</span>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-secondary" id="btnExportWords">Export</button>
+            <button class="btn-secondary" id="btnImportWords">Import</button>
+          </div>
+        </div>
+        <div class="input-row">
+          <input type="text" id="customWordInput" placeholder="พิมพ์คำคล้องจอง 4 คำขึ้นไป เช่น ใจ, ไป, ใคร, ไฟ">
+          <button class="btn-action" id="btnAddCustom">เพิ่ม</button>
+        </div>
+        <div class="custom-list-tags" id="customTagsContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div class="modal-backdrop" id="helpModal">
+    <div class="settings-sheet">
+      <div class="sheet-header">
+        <h2>📖 คู่มือ THE RHYME GAME (Pro)</h2>
+        <button class="icon-btn" id="btnCloseHelp">✕</button>
+      </div>
+      <p style="line-height: 1.7; color: #e2dcff; font-size: 0.92rem;">
+        • <b>หลักการเล่น:</b> กด <b>▶</b> แถวบนสุด (<b>-1</b>) จะนับจังหวะ 1-2-3-4 จากนั้นให้แร็ปสดในแถว <b>1–4</b> โดยลงคำในช่องสีส้มให้ตรงจังหวะลูกบอลตก!<br>
+        • <b>อัดเสียงแร็ป (🎙️):</b> กดปุ่มไมโครโฟนมุมซ้ายบนเพื่ออัดเสียงแร็ปของคุณ กดซ้ำเพื่อหยุดและเปิดฟังย้อนหลังหรือดาวน์โหลดไฟล์เสียงได้ทันที<br>
+        • <b>โหมดดวลเพื่อน (👥):</b> ตั้งชื่อเพื่อนในหน้าตั้งค่า ระบบจะสลับคิวให้แร็ปคนละ 1 รอบ (4 บาร์) พร้อมบอกล่วงหน้าว่าตาใครต่อไป<br>
+        • <b>ใช้บีตตัวเอง:</b> ในหน้าตั้งค่า สามารถอัปโหลดไฟล์ MP3/WAV ของคุณเองแล้วปรับ BPM ให้ตรงกับเพลงได้
+      </p>
+    </div>
+  </div>
+
+<script>
+// ==========================================
+// 1. MEGA THAI RHYME DATABASE (850+ Words)
+// ==========================================
+const RHYME_DB = {
+  oneSyl: [
+    ["ใจ", "ไป", "ใคร", "ไฟ", "ไกล", "ใน", "ใส", "ไว", "ไย", "ไกว", "ใบ", "ไถ"],
+    ["ตา", "มา", "หา", "พา", "ลา", "ฟ้า", "ช้า", "กล้า", "ท้า", "บ้า", "ป่า", "ค่า"],
+    ["รัก", "พัก", "หนัก", "ทัก", "ตัก", "พักตร์", "จักร", "สัก", "มัก", "ควัก", "ปัก", "หัก"],
+    ["ดาว", "สาว", "ขาว", "ยาว", "หนาว", "ราว", "ข่าว", "ก้าว", "หาว", "พราว", "คาว", "บ่าว"],
+    ["ฝัน", "วัน", "กัน", "มัน", "ฉัน", "พลัน", "จันทร์", "สั้น", "กั้น", "ปัน", "ขัน", "หัน"],
+    ["คืน", "ยืน", "ฝืน", "ตื่น", "ลื่น", "ปืน", "กลืน", "อื่น", "ฟื้น", "ชื่น", "ยื่น", "หมื่น"],
+    ["ลม", "จม", "คม", "ชม", "ขม", "ตรม", "ดม", "ผม", "สม", "ห่ม", "ก้ม", "ส้ม"],
+    ["น้ำ", "ช้ำ", "ย้ำ", "ซ้ำ", "คำ", "จำ", "ทำ", "นำ", "ดำ", "ล้ำ", "รำ", "ถ้ำ"],
+    ["ทาง", "วาง", "จาง", "คาง", "นาง", "บาง", "กาง", "ราง", "ห่าง", "สร้าง", "ช้าง", "อ้าง"],
+    ["คน", "ทน", "วน", "จน", "ฝน", "บน", "พ้น", "ล้น", "ซน", "หม่น", "ชน", "บ่น"],
+    ["แสง", "แรง", "แพง", "แดง", "แปลง", "แฝง", "แกง", "แบ่ง", "แย่ง", "แกล้ง", "แห้ง", "แจ้ง"],
+    ["เสียง", "เพียง", "เรียง", "เคียง", "เถียง", "เลี่ยง", "เสี่ยง", "เอียง", "เตียง", "เมียง", "เลี้ยง", "เกลี้ยง"],
+    ["มอง", "ลอง", "ทอง", "สอง", "จอง", "กอง", "รอง", "ต้อง", "ร้อง", "ก้อง", "น้อง", "ห้อง"],
+    ["เดิน", "เกิน", "เขิน", "เมิน", "เพลิน", "เชิญ", "เหิน", "เนิน", "เงิน", "เผชิญ"],
+    ["มือ", "ถือ", "คือ", "หรือ", "ลือ", "ซื่อ", "ดื้อ", "รื้อ", "สื่อ", "ยื้อ", "ชื่อ", "มื้อ"],
+    ["รู้", "ดู", "อยู่", "คู่", "สู้", "กู้", "ชู", "ปู", "งู", "หรู", "ผู้", "หมู่"],
+    ["บิน", "ดิน", "กิน", "ยิน", "หิน", "สิ้น", "กลิ่น", "ถิ่น", "ชิ้น", "ดิ้น", "ลิ้น", "ฟิน"],
+    ["เมา", "เรา", "เบา", "เงา", "เขา", "เก่า", "เหงา", "เศร้า", "เจ้า", "เล่า", "เสา", "เผา"],
+    ["ดี", "มี", "ที", "หนี", "สี", "ปี", "ชี้", "นี้", "พี่", "ที่", "ผี", "ฟรี"],
+    ["โลก", "โชค", "โยก", "โศก", "โบก", "โรค", "โขก", "โคก", "โปก", "โฉลก"],
+    ["สุด", "หยุด", "หลุด", "ฉุด", "ขุด", "จุด", "ชุด", "มุด", "ทรุด", "ผุด", "ขุด", "มุด"],
+    ["เกม", "เต็ม", "เค็ม", "เข็ม", "เล็ม", "เอม", "เปรม", "เฟรม", "เข้ม", "เล่ม"],
+    ["จริง", "ทิ้ง", "วิ่ง", "นิ่ง", "สิง", "อิง", "ชิง", "ยิง", "ลิง", "กริ่ง", "สิ่ง", "พิง"],
+    ["พัง", "ดัง", "ฟัง", "ยัง", "ขัง", "หวัง", "หลัง", "สั่ง", "นั่ง", "คลั่ง", "บัง", "รัง"],
+    ["เปิด", "เกิด", "เชิด", "เถิด", "เลิศ", "เตลิด", "ประเสริฐ", "กำเนิด", "ระเบิด", "บรรเจิด"],
+    ["กลัว", "ตัว", "หัว", "มัว", "ชัวร์", "รัว", "บัว", "วัว", "ครัว", "ทั่ว", "มั่ว", "รั่ว"],
+    ["เปลี่ยน", "เขียน", "เรียน", "เทียน", "เวียน", "เพียร", "เซียน", "เกวียน", "เนียน", "เลียน"],
+    ["พร้อม", "ยอม", "หอม", "ซ้อม", "ล้อม", "อ้อม", "ปลอม", "จอม", "ตรอม", "กล่อม", "ผอม", "ซ่อม"],
+    ["หาย", "ตาย", "สาย", "ง่าย", "ร้าย", "คล้าย", "ย้าย", "ขาย", "ลาย", "ปลาย", "ชาย", "หมาย"],
+    ["ติด", "คิด", "ผิด", "ปิด", "นิด", "สิทธิ์", "พิษ", "มิตร", "จิต", "ฤทธิ์", "บิด", "มิด"],
+    ["บอก", "หลอก", "ออก", "นอก", "ช็อก", "ล็อก", "ตอก", "หมอก", "ดอก", "กอด", "ยอด"],
+    ["รอ", "พอ", "ขอ", "ท้อ", "ง้อ", "ล้อ", "ก่อ", "ต่อ", "ห่อ", "หนอ", "ซอ", "คอ"],
+    ["แคร์", "แพ้", "แท้", "แน่", "แก้", "แล", "แม่", "แก่", "แย่", "แผล", "แห่", "แชร์"]
+  ],
+  twoSyl: [
+    ["ความรัก", "ทายทัก", "รู้จัก", "เสียหลัก", "หยุดพัก", "สลัก", "ที่รัก", "ฟูมฟัก", "แน่นหนัก", "พิทักษ์"],
+    ["ท้องฟ้า", "สายตา", "เวลา", "ล้ำค่า", "ค้นหา", "ร่ำลา", "น้ำตา", "สัญญา", "เข้ามา", "พึ่งพา"],
+    ["หัวใจ", "หวั่นไหว", "ห่างไกล", "เข้าใจ", "เชื่อใจ", "ข้างใน", "สดใส", "หลงใหล", "ก้าวไป", "เมื่อไหร่"],
+    ["ความฝัน", "สักวัน", "ผูกพัน", "เท่านั้น", "แบ่งปัน", "ยืนยัน", "เปลี่ยนผัน", "สำคัญ", "ป้องกัน", "แข่งขัน"],
+    ["ค่ำคืน", "ยั่งยืน", "กล้ำกลืน", "ฟื้นคืน", "ขมขื่น", "ดาษดื่น", "ราบรื่น", "ตื่นยืน", "ฝ่าฝืน", "หยัดยืน"],
+    ["เส้นทาง", "อ้างว้าง", "เลือนราง", "เคียงข้าง", "ปล่อยวาง", "ทุกอย่าง", "แตกต่าง", "สว่าง", "จืดจาง", "เปิดทาง"],
+    ["ผู้คน", "สับสน", "วกวน", "อดทน", "ดิ้นรน", "มืดมน", "ล่องหน", "เหตุผล", "ท่วมท้น", "หลุดพ้น"],
+    ["ความจริง", "ทุกสิ่ง", "ทอดทิ้ง", "แอบอิง", "หยุดนิ่ง", "ช่วงชิง", "พึ่งพิง", "อ้างอิง", "กลอกกลิ้ง", "ช่วงชิง"],
+    ["เสียงเพลง", "บรรเลง", "ครื้นเครง", "หวั่นเกรง", "ตัวเอง", "นักเลง", "ข่มเหง", "วังเวง", "บทเพลง", "ละเลง"],
+    ["ความหลัง", "ผิดหวัง", "พลัง", "ลำพัง", "โด่งดัง", "ปลูกฝัง", "จีรัง", "ระวัง", "เบื้องหลัง", "พังทลาย"],
+    ["ดวงดาว", "เรื่องราว", "ยืดยาว", "เหน็บหนาว", "สกาว", "ชั่วคราว", "พร่างพราว", "ก้าวร้าว", "เรื่องราว", "สืบสาว"],
+    ["สายลม", "ชื่นชม", "ระทม", "จ่อมจม", "เหมาะสม", "ขื่นขม", "สังคม", "อารมณ์", "นิยม", "ทับถม"],
+    ["ความสุข", "ปลอบปลุก", "ความทุกข์", "สนุก", "บุกรุก", "ชุกชุม", "คลุกคลี", "ย้อนยุค", "ปลอบปลุก", "ลุกขึ้น"],
+    ["ภาพจำ", "ตอกย้ำ", "ชอกช้ำ", "ถลำ", "มืดดำ", "ถ้อยคำ", "ชี้นำ", "กระทำ", "จดจำ", "ระกำ"],
+    ["สวยงาม", "ติดตาม", "นิยาม", "พยายาม", "งดงาม", "คำถาม", "ลุกลาม", "สงคราม", "โมงยาม", "ก้าวข้าม"],
+    ["เดียวดาย", "มากมาย", "สุดท้าย", "จางหาย", "ความหมาย", "ทักทาย", "ผ่อนคลาย", "ทำลาย", "เป้าหมาย", "มากมาย"],
+    ["แน่นอน", "อ้อนวอน", "ซับซ้อน", "ยอกย้อน", "ละคร", "พักผ่อน", "อาทร", "จากจร", "ขั้นตอน", "สะท้อน"],
+    ["ชีวิต", "ความคิด", "ใกล้ชิด", "ลิขิต", "ปกปิด", "ยึดติด", "ศักดิ์สิทธิ์", "มืดมิด", "ถูกผิด", "มิ่งมิตร"],
+    ["โอกาส", "ผิดพลาด", "ประกาศ", "ขี้ขลาด", "วาดภาพ", "องอาจ", "เด็ดขาด", "ประหลาด", "สามารถ", "ธรรมชาติ"],
+    ["แสงไฟ", "ก้าวไป", "ห่วงใย", "เมื่อไหร่", "ชิดใกล้", "แปลกใหม่", "ร้องไห้", "เยื่อใย", "สดใส", "ห่างไกล"],
+    ["รอยยิ้ม", "เอิบอิ่ม", "ปริ่มริม", "กระซิบ", "นุ่มนิ่ม", "จิ้มลิ้ม", "ทับทิม", "ชิมชิม"],
+    ["ก้าวเดิน", "เผชิญ", "ห่างเหิน", "สรรเสริญ", "เพลิดเพลิน", "ส่วนเกิน", "บังเอิญ", "จำเริญ"],
+    ["อ่อนแอ", "ดูแล", "ผันแปร", "แน่วแน่", "พ่ายแพ้", "เหลียวแล", "เที่ยงแท้", "แก้ไข", "ไม่แคร์", "ตีแผ่"],
+    ["ฝนตก", "โกหก", "ตลก", "สอบตก", "ปกป้อง", "ยกย่อง", "สกปรก", "อกหัก"],
+    ["หน้าต่าง", "ว่างเปล่า", "เรื่องเล่า", "ความเศร้า", "เงียบเหงา", "มัวเมา", "บรรเทา", "ของเรา"]
+  ],
+  threeSyl: [
+    ["ทรมาน", "กาลเวลา", "ปรารถนา", "คำสัญญา", "ที่ผ่านมา", "เสียน้ำตา", "โชคชะตา", "ภาพลวงตา"],
+    ["ปาฏิหาริย์", "วันวาน", "เนิ่นนาน", "เบ่งบาน", "ตำนาน", "ขับขาน", "ร้าวราน", "ต้องการ"],
+    ["ความทรงจำ", "คอยตอกย้ำ", "แสนชอกช้ำ", "ใจถลำ", "ทุกถ้อยคำ", "ประจำ", "ระกำ", "จดจำ"],
+    ["จินตนาการ", "การเดินทาง", "แสนอ้างว้าง", "เริ่มเลือนราง", "อยู่เคียงข้าง", "ไม่จืดจาง", "ส่องสว่าง", "เปิดทาง"],
+    ["กำลังใจ", "ไม่เป็นไร", "ก้าวต่อไป", "อยู่ข้างใน", "จากนี้ไป", "ตลอดไป", "ห่างแสนไกล", "เข้าใจ"],
+    ["ความรู้สึก", "ส่วนลึก", "ย้อนนึก", "ดึกดื่น", "บันทึก", "รู้สึก", "คึกคัก", "ระลึก"],
+    ["อนาคต", "บททดสอบ", "คำตอบ", "รายล้อม", "ความพร้อม", "โอบกอด", "ตลอด", "สุดยอด"],
+    ["ความเสียใจ", "ไม่เหลือใคร", "ปล่อยวางไป", "เริ่มชีวิตใหม่", "จากหัวใจ", "แทบขาดใจ", "หวั่นไหว", "ทำไม"],
+    ["ความพยายาม", "ทุกคำถาม", "ความงดงาม", "พยายาม", "เดินตาม", "โมงยาม", "นิยาม", "สง่างาม"],
+    ["ความอดทน", "ท่ามกลางฝน", "ไม่สับสน", "อีกสักหน", "ความเป็นคน", "หลุดพ้น", "ดิ้นรน", "เหตุผล"],
+    ["อิสระ", "จังหวะ", "เอาชนะ", "ปะทะ", "สละ", "ภาระ", "ศิลปะ", "ธรรมะ"],
+    ["เสียงหัวเราะ", "ความไพเราะ", "เฉพาะ", "เจาะจง", "เสนาะ", "เหมาะสม", "หยอกล้อ", "ติดต่อ"],
+    ["ความผูกพัน", "ในวันนั้น", "เปลี่ยนแปรผัน", "นิรันดร์", "อัศจรรย์", "ความสำคัญ", "เคียงข้างกัน", "ฝ่าฟัน"],
+    ["บรรยากาศ", "ธรรมชาติ", "โอกาส", "วาดฝัน", "ประกาศ", "เด็ดขาด", "ประมาท", "สามารถ"],
+    ["ความมืดมิด", "พรหมลิขิต", "ชั่วชีวิต", "ความคิด", "ใกล้ชิด", "มิ่งมิตร", "พิชิต", "ถูกผิด"],
+    ["ความมั่นใจ", "ไม่หวั่นไหว", "ก้าวข้ามไป", "วันสดใส", "ในหัวใจ", "ยิ่งใหญ่", "ตลอดไป", "เข้าใจ"],
+    ["ความเปลี่ยนแปลง", "ไม่ท้อแท้", "แน่วแน่", "ดูแล", "พ่ายแพ้", "เที่ยงแท้", "ไม่แคร์", "แก้ไข"]
+  ],
+  street: [
+    ["ของจริง", "ไม่นิ่ง", "ช่วงชิง", "ทุกสิ่ง", "กลอกกลิ้ง", "ทอดทิ้ง", "วิ่งหนี", "อ้างอิง"],
+    ["ระวัง", "พลาดพลั้ง", "โด่งดัง", "กำลัง", "เสียงดัง", "พลัง", "เบื้องหลัง", "คลุ้มคลั่ง"],
+    ["เงินตรา", "ราคา", "ศรัทธา", "มายา", "วิชา", "ปัญหา", "ลีลา", "ดราม่า"],
+    ["ตัวตน", "ผู้คน", "ดิ้นรน", "อดทน", "วกวน", "เล่ห์กล", "อิทธิพล", "คำคน"],
+    ["ระเบิด", "เปิดเผย", "เฉลย", "ไม่เคย", "ชมเชย", "ละเลย", "คุ้นเคย", "ลงเอย"],
+    ["ลุกขึ้นยืน", "ไม่กล้ำกลืน", "จุดยืน", "ค่ำคืน", "ดาษดื่น", "พลิกฟื้น", "ขมขื่น", "ยั่งยืน"],
+    ["สไตล์", "มากมาย", "สุดท้าย", "ลวดลาย", "ท้าทาย", "ผ่อนคลาย", "เป้าหมาย", "คมคาย"],
+    ["จังหวะ", "ปะทะ", "ชนะ", "ศิลปะ", "จงละ", "ภาระ", "ตรรกะ", "เอาชนะ"],
+    ["ระดับ", "ขยับ", "บังคับ", "ต้อนรับ", "ซึมซับ", "สลับ", "กระชับ", "ไม่ลับ"],
+    ["ตำนาน", "ผลงาน", "ทะยาน", "เชี่ยวชาญ", "วิจารณ์", "สังหาร", "เบิกบาน", "จัดการ"],
+    ["แสงสี", "ศักดิ์ศรี", "วันนี้", "ที่มี", "สักที", "เต็มที่", "ทวี", "เวที"],
+    ["คำคม", "ชื่นชม", "สังคม", "อารมณ์", "คารม", "เหมาะสม", "ทับถม", "นิยม"],
+    ["กระแส", "พ่ายแพ้", "แน่วแน่", "ไม่แคร์", "ตีแผ่", "ดูแล", "เที่ยงแท้", "ของแท้"],
+    ["ฝ่าฟัน", "ดุดัน", "ป้องกัน", "ประชัน", "สร้างสรรค์", "เดิมพัน", "ฟาดฟัน", "เท่าทัน"],
+    ["ตัวจริง", "ไม่ติง", "ท้วงติง", "ช่วงชิง", "หยุดนิ่ง", "ทุกสิ่ง", "อ้างอิง", "ทอดทิ้ง"],
+    ["มันส์จัด", "ชัดเจน", "โดดเด่น", "เล่นใหญ่", "สะใจ", "ไปต่อ", "ไม่รอ", "พอตัว"]
+  ]
+};
+
+const TOPICS_LIST = [
+  "ชีวิตช่วงสอบไฟนอล", "อกหักในคืนฝนตก", "รถติดตอนเช้าวันจันทร์",
+  "ความฝันในอีก 5 ปีข้างหน้า", "แอบชอบเพื่อนสนิท", "กินหมูกระทะกับแก๊งเพื่อน",
+  "นอนไม่หลับตอนตีสาม", "เงินเดือนออกวันแรก vs สิ้นเดือน", "การเดินทางคนเดียว",
+  "มิตรภาพที่ไม่เคยเปลี่ยน", "สู้เพื่อเป้าหมายของตัวเอง", "ความทรงจำสมัยเด็ก",
+  "โลกโซเชียลและหน้ากาก", "กาแฟแก้วโปรดยามเช้า", "วันที่เหนื่อยล้าที่สุด",
+  "แร็ปสดโชว์สกิล", "ชีวิตวัยรุ่นยุค AI", "ความรักระยะไกล"
+];
+
+// ==========================================
+// 2. GAME STATE
+// ==========================================
+let state = {
+  isPlaying: false,
+  bpm: 88,
+  genre: 'boombap',
+  useCustomAudio: false,
+  mode: 'end1',
+  loopTarget: 1,
+  topicEnabled: false,
+  cypherEnabled: false,
+  players: ['Player 1', 'Player 2'],
+  currentPlayerIdx: 0,
+  activeCats: new Set(['oneSyl', 'twoSyl', 'threeSyl', 'street']),
+  customSets: JSON.parse(localStorage.getItem('thaiRhymeCustom') || '[]'),
+  currentRoundInSet: 0,
+  currentWords: [],
+  nextWords: [],
+  slotMap: [],
+  currentStep: -1,
+  lastStepTime: 0,
+  nextNoteTime: 0
+};
+
+// ==========================================
+// 3. WEB AUDIO API & SYNTH ENGINE (10 GENRES)
+// ==========================================
+let audioCtx = null;
+let schedulerTimer = null;
+let step16th = 0;
+let customAudioEl = null;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function pulseVisuals(intensity = 1) {
+  if (intensity >= 0.8) {
+    document.body.classList.add('kick-pulse');
+    setTimeout(() => document.body.classList.remove('kick-pulse'), 80);
+  }
+  const bars = document.querySelectorAll('.vis-bar');
+  bars.forEach((b, i) => {
+    const centerDist = Math.abs(i - bars.length / 2) / (bars.length / 2);
+    const h = Math.max(3, Math.round((1 - centerDist * 0.6) * (6 + Math.random() * 10 * intensity)));
+    b.style.height = `${h}px`;
+  });
+}
+
+function playKick(time, freqStart = 140, freqEnd = 42, decay = 0.28, gainVal = 0.85) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freqStart, time);
+  osc.frequency.exponentialRampToValueAtTime(freqEnd, time + 0.09);
+  gain.gain.setValueAtTime(gainVal, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + decay);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(time);
+  osc.stop(time + decay);
+  setTimeout(() => pulseVisuals(1.0), Math.max(0, (time - audioCtx.currentTime) * 1000));
+}
+
+function play808(time, noteFreq = 55, slideFreq = null, decay = 0.65) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(noteFreq * 2, time);
+  osc.frequency.exponentialRampToValueAtTime(noteFreq, time + 0.05);
+  if (slideFreq) {
+    osc.frequency.setValueAtTime(noteFreq, time + 0.2);
+    osc.frequency.exponentialRampToValueAtTime(slideFreq, time + 0.45);
+  }
+  gain.gain.setValueAtTime(0.75, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + decay);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(time);
+  osc.stop(time + decay);
+}
+
+function playSnare(time, toneFreq = 190, noiseDecay = 0.16, gainVal = 0.45) {
+  const bufferSize = audioCtx.sampleRate * noiseDecay;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'highpass';
+  filter.frequency.value = 900;
+
+  const noiseGain = audioCtx.createGain();
+  noiseGain.gain.setValueAtTime(gainVal, time);
+  noiseGain.gain.exponentialRampToValueAtTime(0.01, time + noiseDecay);
+
+  noise.connect(filter);
+  filter.connect(noiseGain);
+  noiseGain.connect(audioCtx.destination);
+  noise.start(time);
+
+  const osc = audioCtx.createOscillator();
+  const oscGain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(toneFreq, time);
+  osc.frequency.exponentialRampToValueAtTime(80, time + 0.08);
+  oscGain.gain.setValueAtTime(gainVal * 0.7, time);
+  oscGain.gain.exponentialRampToValueAtTime(0.01, time + 0.1);
+  osc.connect(oscGain);
+  oscGain.connect(audioCtx.destination);
+  osc.start(time);
+  osc.stop(time + 0.11);
+  setTimeout(() => pulseVisuals(0.75), Math.max(0, (time - audioCtx.currentTime) * 1000));
+}
+
+function playHiHat(time, open = false, gainVal = 0.16, freq = 6500) {
+  const decay = open ? 0.18 : 0.045;
+  const bufferSize = audioCtx.sampleRate * decay;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'highpass';
+  filter.frequency.value = freq;
+
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(gainVal, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + decay);
+
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+  noise.start(time);
+}
+
+function playChing(time, open = false) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(open ? 2450 : 2850, time);
+  gain.gain.setValueAtTime(0.22, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + (open ? 0.25 : 0.05));
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(time);
+  osc.stop(time + 0.26);
+}
+
+function playChord(time, freqs, duration = 0.6, wave = 'sine', gainVal = 0.11) {
+  freqs.forEach(f => {
+    const osc = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(f, time);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1400, time);
+
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(gainVal, time + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(time);
+    osc.stop(time + duration + 0.05);
+  });
+}
+
+function playMetroClick(time, isAccent) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(isAccent ? 1200 : 800, time);
+  gain.gain.setValueAtTime(isAccent ? 0.35 : 0.18, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(time);
+  osc.stop(time + 0.06);
+}
+
+function triggerGenreSound(s16, barIndex, time) {
+  if (state.useCustomAudio && customAudioEl) {
+    if (barIndex === 0 && s16 % 4 === 0) playMetroClick(time, s16 === 0);
+    if (s16 % 4 === 0) setTimeout(() => pulseVisuals(0.6), 0);
+    return;
+  }
+
+  const g = state.genre;
+  if (barIndex === 0 && s16 % 4 === 0) {
+    playMetroClick(time, s16 === 0);
+  }
+
+  if (g === 'metro') {
+    if (s16 % 4 === 0 && barIndex !== 0) playMetroClick(time, s16 === 0);
+    return;
+  }
+
+  if (g === 'boombap') {
+    if (s16 === 0 || s16 === 7 || s16 === 10) playKick(time, 145, 44, 0.25, 0.85);
+    if (s16 === 4 || s16 === 12) playSnare(time, 195, 0.16, 0.5);
+    if (s16 % 2 === 0) playHiHat(time, s16 === 14, 0.15);
+    if (s16 === 0) {
+      const chords = [[220, 261.6, 329.6, 392], [174.6, 220, 261.6, 329.6]];
+      playChord(time, chords[barIndex % 2], 0.8, 'triangle', 0.08);
+    }
+  }
+  else if (g === 'trap') {
+    if (s16 === 0 || s16 === 10 || s16 === 13) {
+      playKick(time, 130, 45, 0.2, 0.8);
+      play808(time, s16 === 10 ? 49 : 55, null, 0.55);
+    }
+    if (s16 === 8) playSnare(time, 220, 0.14, 0.52);
+    if (s16 % 2 === 0 || s16 === 11 || s16 === 15) playHiHat(time, false, 0.14);
+  }
+  else if (g === 'thaitrap') {
+    // Thai Trap with Sam-Cha bounce + Ching
+    if (s16 === 0 || s16 === 6 || s16 === 10 || s16 === 12) {
+      playKick(time, 140, 46, 0.2, 0.82);
+      play808(time, 55, null, 0.35);
+    }
+    if (s16 === 4 || s16 === 12) playSnare(time, 210, 0.14, 0.45);
+    if (s16 % 4 === 2) playChing(time, s16 === 6 || s16 === 14);
+  }
+  else if (g === 'jersey') {
+    // Jersey Club 5-kick pattern
+    if (s16 === 0 || s16 === 4 || s16 === 8 || s16 === 11 || s16 === 14) {
+      playKick(time, 150, 52, 0.18, 0.88);
+    }
+    if (s16 === 4 || s16 === 12) playSnare(time, 240, 0.12, 0.42);
+    if (s16 % 2 === 0) playHiHat(time, false, 0.12);
+  }
+  else if (g === 'lofi') {
+    if (s16 === 0 || s16 === 10) playKick(time, 110, 42, 0.25, 0.65);
+    if (s16 === 4 || s16 === 12) playSnare(time, 170, 0.14, 0.32);
+    if (s16 % 2 === 0) playHiHat(time, false, 0.09);
+    if (s16 === 0 || s16 === 6) {
+      const chords = [[261.6, 329.6, 392, 493.8], [220, 261.6, 329.6, 392]];
+      playChord(time, chords[barIndex % 2], 0.9, 'sine', 0.12);
+    }
+  }
+  else if (g === 'rnb') {
+    if (s16 === 0 || s16 === 3 || s16 === 10) playKick(time, 125, 45, 0.22, 0.72);
+    if (s16 === 4 || s16 === 12) playSnare(time, 200, 0.12, 0.38);
+    if (s16 % 2 === 0) playHiHat(time, s16 === 6, 0.11);
+    if (s16 === 0) {
+      const chords = [[196, 246.9, 293.6, 369.9], [164.8, 196, 246.9, 329.6]];
+      playChord(time, chords[barIndex % 2], 1.1, 'sine', 0.13);
+    }
+  }
+  else if (g === 'drill') {
+    if (s16 === 0 || s16 === 6 || s16 === 14) {
+      playKick(time, 135, 44, 0.2, 0.8);
+      play808(time, 55, s16 === 14 ? 82.4 : null, 0.5);
+    }
+    if (s16 === 8 || s16 === 13) playSnare(time, 230, 0.13, 0.5);
+    if (s16 === 0 || s16 === 3 || s16 === 6 || s16 === 8 || s16 === 11 || s16 === 14) {
+      playHiHat(time, false, 0.16);
+    }
+  }
+  else if (g === 'reggaeton') {
+    if (s16 % 4 === 0) playKick(time, 135, 48, 0.22, 0.85);
+    if (s16 === 3 || s16 === 6 || s16 === 11 || s16 === 14) playSnare(time, 210, 0.11, 0.48);
+    if (s16 % 2 === 0) playHiHat(time, false, 0.1);
+  }
+  else if (g === 'synth') {
+    if (s16 % 4 === 0) playKick(time, 140, 45, 0.22, 0.8);
+    if (s16 === 4 || s16 === 12) playSnare(time, 180, 0.22, 0.45);
+    if (s16 % 4 === 2) playHiHat(time, true, 0.14);
+    if (s16 % 2 === 0) play808(time, barIndex % 2 === 0 ? 65.4 : 55, null, 0.18);
+  }
+}
+
+// ==========================================
+// 4. LIVE MIC RECORDER (MediaRecorder API)
+// ==========================================
+let mediaRecorder = null;
+let recordedChunks = [];
+let isRecording = false;
+
+async function toggleRecording() {
+  const btn = document.getElementById('btnRecord');
+  if (!isRecording) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) recordedChunks.push(e.data);
+      };
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+        const url = URL.createObjectURL(blob);
+        const audioEl = document.getElementById('recAudio');
+        const dlEl = document.getElementById('recDownload');
+        audioEl.src = url;
+        dlEl.href = url;
+        document.getElementById('recBar').classList.add('visible');
+        stream.getTracks().forEach(t => t.stop());
+      };
+      mediaRecorder.start();
+      isRecording = true;
+      btn.classList.add('recording');
+      btn.textContent = '⏹️';
+    } catch (err) {
+      alert('ไม่สามารถเข้าถึงไมโครโฟนได้ กรุณาอนุญาตการใช้ไมโครโฟนในเบราว์เซอร์');
+    }
+  } else {
+    mediaRecorder.stop();
+    isRecording = false;
+    btn.classList.remove('recording');
+    btn.textContent = '🎙️';
+  }
+}
+
+// ==========================================
+// 5. RHYME GENERATOR & BOARD LAYOUT
+// ==========================================
+function getCombinedPool() {
+  let pool = [];
+  state.activeCats.forEach(cat => {
+    if (RHYME_DB[cat]) pool = pool.concat(RHYME_DB[cat]);
+  });
+  if (state.customSets.length > 0) {
+    pool = pool.concat(state.customSets);
+  }
+  if (pool.length === 0) pool = RHYME_DB.oneSyl;
+  return pool;
+}
+
+function updateWordCountBadge() {
+  const pool = getCombinedPool();
+  const totalWords = pool.reduce((acc, set) => acc + set.length, 0);
+  document.getElementById('wordCountBadge').textContent = `คลังคำ: ${totalWords} คำ (${pool.length} ชุด)`;
+}
+
+function pickRandomWords(count = 4) {
+  const pool = getCombinedPool();
+  const set = pool[Math.floor(Math.random() * pool.length)];
+  const shuffled = [...set].sort(() => Math.random() - 0.5);
+  const result = [];
+  for (let i = 0; i < count; i++) {
+    result.push(shuffled[i % shuffled.length]);
+  }
+  return result;
+}
+
+function buildSlotMatrix(words) {
+  const matrix = Array.from({ length: 4 }, () => [null, null, null, null]);
+  const mode = state.mode;
+
+  for (let r = 0; r < 4; r++) {
+    if (mode === 'end1') {
+      matrix[r][3] = words[r];
+    } else if (mode === 'end2') {
+      matrix[r][2] = words[r * 2];
+      matrix[r][3] = words[r * 2 + 1];
+    } else if (mode === 'cross24') {
+      matrix[r][1] = words[r * 2];
+      matrix[r][3] = words[r * 2 + 1];
+    } else if (mode === 'chaos') {
+      const col = Math.floor(Math.random() * 4);
+      matrix[r][col] = words[r];
+    }
+  }
+  return matrix;
+}
+
+function generateRoundData(useNext = false) {
+  const needed = (state.mode === 'end2' || state.mode === 'cross24') ? 8 : 4;
+  if (useNext && state.nextWords.length >= needed) {
+    state.currentWords = state.nextWords;
+  } else {
+    state.currentWords = pickRandomWords(needed);
+  }
+  state.nextWords = pickRandomWords(needed);
+  state.slotMap = buildSlotMatrix(state.currentWords);
+  renderGrid();
+  updatePreviewText();
+  updateCypherBanner();
+}
+
+function renderGrid() {
+  const container = document.getElementById('gridContainer');
+  container.innerHTML = '';
+
+  for (let r = 0; r < 5; r++) {
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'beat-row';
+    rowDiv.dataset.row = r;
+
+    const label = r === 0 ? '-1' : r;
+    const leftNum = document.createElement('div');
+    leftNum.className = 'row-num';
+    leftNum.textContent = label;
+    rowDiv.appendChild(leftNum);
+
+    for (let c = 0; c < 4; c++) {
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+      slot.id = `slot-${r}-${c}`;
+      if (r > 0 && state.slotMap[r - 1] && state.slotMap[r - 1][c]) {
+        slot.textContent = state.slotMap[r - 1][c];
+        slot.classList.add('has-word');
+      }
+      rowDiv.appendChild(slot);
+    }
+
+    const rightNum = document.createElement('div');
+    rightNum.className = 'row-num';
+    rightNum.textContent = label;
+    rowDiv.appendChild(rightNum);
+
+    container.appendChild(rowDiv);
+  }
+}
+
+function updateCypherBanner() {
+  const banner = document.getElementById('cypherBanner');
+  if (!state.cypherEnabled) {
+    banner.classList.remove('visible');
+    return;
+  }
+  banner.classList.add('visible');
+  const curName = state.players[state.currentPlayerIdx % state.players.length];
+  const nextName = state.players[(state.currentPlayerIdx + 1) % state.players.length];
+  document.getElementById('cypherText').innerHTML =
+    `<b>${curName}</b> (ถัดไป: ${nextName})`;
+}
+
+function updatePreviewText() {
+  const el = document.getElementById('nextPreview');
+  if (state.loopTarget === 2 && state.currentRoundInSet === 0) {
+    el.innerHTML = `รอบหน้า: <span>ใช้คำชุดเดิมซ้ำอีกรอบ (2/2)</span>`;
+  } else {
+    const previewWords = state.nextWords.slice(0, 4).join(' • ');
+    el.innerHTML = `ชุดคำถัดไป: <span>${previewWords}</span>`;
+  }
+}
+
+// ==========================================
+// 6. SCHEDULER & BOUNCING BALL
+// ==========================================
+function scheduleAhead() {
+  const secondsPer16th = (60.0 / state.bpm) / 4.0;
+
+  while (state.nextNoteTime < audioCtx.currentTime + 0.1) {
+    const currentS16 = step16th % 16;
+    const barIdx = Math.floor((state.currentStep + (currentS16 === 0 ? 1 : 0)) / 4) % 5;
+
+    triggerGenreSound(currentS16, barIdx < 0 ? 0 : barIdx, state.nextNoteTime);
+
+    if (currentS16 % 4 === 0) {
+      const scheduledTime = state.nextNoteTime;
+      setTimeout(() => {
+        if (!state.isPlaying) return;
+        advanceBeat();
+      }, Math.max(0, (scheduledTime - audioCtx.currentTime) * 1000));
+    }
+
+    state.nextNoteTime += secondsPer16th;
+    step16th++;
+  }
+}
+
+function advanceBeat() {
+  state.currentStep++;
+
+  if (state.currentStep > 19) {
+    state.currentStep = 4;
+    state.currentRoundInSet++;
+    if (state.cypherEnabled) {
+      state.currentPlayerIdx++;
+      updateCypherBanner();
+    }
+    if (state.currentRoundInSet >= state.loopTarget) {
+      state.currentRoundInSet = 0;
+      generateRoundData(true);
+    } else {
+      updatePreviewText();
+    }
+  }
+
+  state.lastStepTime = performance.now();
+
+  document.querySelectorAll('.slot.beat-hit').forEach(el => el.classList.remove('beat-hit'));
+  const r = Math.floor(state.currentStep / 4);
+  const c = state.currentStep % 4;
+  const activeSlot = document.getElementById(`slot-${r}-${c}`);
+  if (activeSlot) activeSlot.classList.add('beat-hit');
+}
+
+function animateBall(now) {
+  if (!state.isPlaying) return;
+
+  const ball = document.getElementById('ball');
+  const arena = document.getElementById('gameArena');
+  if (state.currentStep >= 0 && state.currentStep <= 19) {
+    const beatDurationMs = (60 / state.bpm) * 1000;
+    const progress = Math.min(1, (now - state.lastStepTime) / beatDurationMs);
+
+    const r1 = Math.floor(state.currentStep / 4);
+    const c1 = state.currentStep % 4;
+
+    let nextStep = state.currentStep + 1;
+    if (nextStep > 19) nextStep = 4;
+    const r2 = Math.floor(nextStep / 4);
+    const c2 = nextStep % 4;
+
+    const s1 = document.getElementById(`slot-${r1}-${c1}`);
+    const s2 = document.getElementById(`slot-${r2}-${c2}`);
+
+    if (s1 && s2) {
+      const arenaRect = arena.getBoundingClientRect();
+      const rect1 = s1.getBoundingClientRect();
+      const rect2 = s2.getBoundingClientRect();
+
+      const x1 = rect1.left - arenaRect.left + rect1.width / 2 - 13;
+      const y1 = rect1.top - arenaRect.top - 15;
+
+      const x2 = rect2.left - arenaRect.left + rect2.width / 2 - 13;
+      const y2 = rect2.top - arenaRect.top - 15;
+
+      const curX = x1 + (x2 - x1) * progress;
+      const bounceOffset = Math.sin(progress * Math.PI) * 34;
+      const curY = y1 + (y2 - y1) * progress - bounceOffset;
+
+      ball.style.transform = `translate3d(${curX}px, ${curY}px, 0)`;
+    }
+  }
+
+  requestAnimationFrame(animateBall);
+}
+
+function togglePlay() {
+  const btn = document.getElementById('btnPlay');
+  const ball = document.getElementById('ball');
+
+  if (!state.isPlaying) {
+    initAudio();
+    state.isPlaying = true;
+    state.currentStep = -1;
+    state.currentRoundInSet = 0;
+    step16th = 0;
+    state.nextNoteTime = audioCtx.currentTime + 0.05;
+
+    if (state.useCustomAudio && customAudioEl) {
+      customAudioEl.currentTime = 0;
+      customAudioEl.play();
+    }
+
+    btn.textContent = '⏸';
+    ball.classList.add('active');
+    schedulerTimer = setInterval(scheduleAhead, 20);
+    requestAnimationFrame(animateBall);
+  } else {
+    state.isPlaying = false;
+    clearInterval(schedulerTimer);
+    if (customAudioEl) customAudioEl.pause();
+    btn.textContent = '▶';
+    ball.classList.remove('active');
+    document.querySelectorAll('.slot.beat-hit').forEach(el => el.classList.remove('beat-hit'));
+  }
+}
+
+// ==========================================
+// 7. UI EVENTS & CUSTOMIZATION
+// ==========================================
+function buildVisualizer() {
+  const strip = document.getElementById('visualizerStrip');
+  for (let i = 0; i < 36; i++) {
+    const bar = document.createElement('div');
+    bar.className = 'vis-bar';
+    strip.appendChild(bar);
+  }
+}
+
+function updateSubLabel() {
+  const modeNames = {
+    end1: 'ลงท้าย 1 คำ',
+    end2: 'ลงท้าย 2 คำคู่',
+    cross24: 'สัมผัสสลับ 2 & 4',
+    chaos: 'สุ่มตำแหน่ง Chaos'
+  };
+  document.getElementById('currentModeSub').textContent =
+    `${modeNames[state.mode]} • เปลี่ยนทุก ${state.loopTarget} รอบ`;
+}
+
+function setBpm(val) {
+  state.bpm = Math.max(55, Math.min(160, parseInt(val)));
+  document.getElementById('bpmSlider').value = state.bpm;
+  document.getElementById('bpmDisplay').textContent = `${state.bpm} BPM`;
+}
+
+function pickNewTopic() {
+  const t = TOPICS_LIST[Math.floor(Math.random() * TOPICS_LIST.length)];
+  document.getElementById('topicText').textContent = t;
+}
+
+function renderCustomTags() {
+  const container = document.getElementById('customTagsContainer');
+  container.innerHTML = '';
+  state.customSets.forEach((set, idx) => {
+    const tag = document.createElement('div');
+    tag.className = 'custom-tag';
+    tag.innerHTML = `${set.slice(0, 4).join(', ')} <span data-idx="${idx}">✕</span>`;
+    tag.querySelector('span').onclick = () => {
+      state.customSets.splice(idx, 1);
+      localStorage.setItem('thaiRhymeCustom', JSON.stringify(state.customSets));
+      renderCustomTags();
+      updateWordCountBadge();
+    };
+    container.appendChild(tag);
+  });
+}
+
+// Controls
+document.getElementById('btnPlay').onclick = togglePlay;
+document.getElementById('btnRecord').onclick = toggleRecording;
+document.getElementById('btnReroll').onclick = () => {
+  state.currentRoundInSet = 0;
+  generateRoundData(false);
+};
+document.getElementById('bpmSlider').oninput = (e) => setBpm(e.target.value);
+
+// Tap Tempo
+let tapTimes = [];
+document.getElementById('btnTapTempo').onclick = () => {
+  const now = performance.now();
+  if (tapTimes.length > 0 && now - tapTimes[tapTimes.length - 1] > 2000) tapTimes = [];
+  tapTimes.push(now);
+  if (tapTimes.length > 4) tapTimes.shift();
+  if (tapTimes.length >= 2) {
+    let diffs = 0;
+    for (let i = 1; i < tapTimes.length; i++) diffs += tapTimes[i] - tapTimes[i - 1];
+    setBpm(Math.round(60000 / (diffs / (tapTimes.length - 1))));
+  }
+};
+
+// Modals
+document.getElementById('btnSettings').onclick = () => document.getElementById('settingsModal').classList.add('open');
+document.getElementById('btnCloseSettings').onclick = () => document.getElementById('settingsModal').classList.remove('open');
+document.getElementById('btnHelp').onclick = () => document.getElementById('helpModal').classList.add('open');
+document.getElementById('btnCloseHelp').onclick = () => document.getElementById('helpModal').classList.remove('open');
+
+// Genre Selection
+document.querySelectorAll('#genreChips .chip').forEach(chip => {
+  chip.onclick = () => {
+    document.querySelectorAll('#genreChips .chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    state.useCustomAudio = false;
+    state.genre = chip.dataset.genre;
+    document.getElementById('currentBeatName').textContent = chip.textContent.replace(/^[^\s]+\s/, '');
+    setBpm(chip.dataset.bpm);
+  };
+});
+
+// Custom Audio Upload
+document.getElementById('audioFileInput').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  if (customAudioEl) customAudioEl.pause();
+  customAudioEl = new Audio(url);
+  customAudioEl.loop = true;
+  state.useCustomAudio = true;
+  document.querySelectorAll('#genreChips .chip').forEach(c => c.classList.remove('active'));
+  document.getElementById('customAudioName').textContent = `กำลังใช้ไฟล์: ${file.name} (อย่าลืมปรับ BPM ให้ตรงเพลง)`;
+  document.getElementById('currentBeatName').textContent = file.name;
+};
+
+// Mode Selection
+document.querySelectorAll('#modeChips .chip').forEach(chip => {
+  chip.onclick = () => {
+    document.querySelectorAll('#modeChips .chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    state.mode = chip.dataset.mode;
+    updateSubLabel();
+    generateRoundData(false);
+  };
+});
+
+// Loop & Topic
+document.querySelectorAll('#extraChips .chip[data-loop]').forEach(chip => {
+  chip.onclick = () => {
+    document.querySelectorAll('#extraChips .chip[data-loop]').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    state.loopTarget = parseInt(chip.dataset.loop);
+    state.currentRoundInSet = 0;
+    updateSubLabel();
+    updatePreviewText();
+  };
+});
+
+document.getElementById('toggleTopicChip').onclick = function() {
+  state.topicEnabled = !state.topicEnabled;
+  this.classList.toggle('active', state.topicEnabled);
+  const banner = document.getElementById('topicBanner');
+  if (state.topicEnabled) {
+    pickNewTopic();
+    banner.classList.add('visible');
+  } else {
+    banner.classList.remove('visible');
+  }
+};
+document.getElementById('btnNewTopic').onclick = pickNewTopic;
+
+// Cypher Mode (Pass & Play)
+function toggleCypherMode() {
+  const raw = document.getElementById('cypherPlayersInput').value.trim();
+  const list = raw.split(/[,،]+/).map(s => s.trim()).filter(Boolean);
+  if (list.length >= 2) state.players = list;
+  state.cypherEnabled = !state.cypherEnabled;
+  state.currentPlayerIdx = 0;
+  const btn = document.getElementById('btnToggleCypher');
+  btn.textContent = state.cypherEnabled ? 'ปิดโหมดดวล' : 'เปิดโหมดดวล';
+  btn.style.background = state.cypherEnabled ? '#00f5d4' : '#ff9f1c';
+  updateCypherBanner();
+}
+document.getElementById('btnToggleCypher').onclick = toggleCypherMode;
+document.getElementById('btnCypherQuick').onclick = toggleCypherMode;
+
+// Category Multi-Select
+document.querySelectorAll('#catChips .chip').forEach(chip => {
+  chip.onclick = () => {
+    const cat = chip.dataset.cat;
+    if (state.activeCats.has(cat)) {
+      if (state.activeCats.size > 1 || state.customSets.length > 0) {
+        state.activeCats.delete(cat);
+        chip.classList.remove('active');
+      }
+    } else {
+      state.activeCats.add(cat);
+      chip.classList.add('active');
+    }
+    updateWordCountBadge();
+    generateRoundData(false);
+  };
+});
+
+// Add Custom Words
+document.getElementById('btnAddCustom').onclick = () => {
+  const input = document.getElementById('customWordInput');
+  const raw = input.value.trim();
+  if (!raw) return;
+  const words = raw.split(/[,،\s]+/).map(w => w.trim()).filter(Boolean);
+  if (words.length < 4) {
+    alert('กรุณาใส่คำคล้องจองอย่างน้อย 4 คำ (คั่นด้วยลูกน้ำหรือเว้นวรรค)');
+    return;
+  }
+  state.customSets.push(words);
+  localStorage.setItem('thaiRhymeCustom', JSON.stringify(state.customSets));
+  input.value = '';
+  renderCustomTags();
+  updateWordCountBadge();
+  state.currentWords = words.slice(0, 8);
+  while (state.currentWords.length < 8) state.currentWords = state.currentWords.concat(words);
+  state.slotMap = buildSlotMatrix(state.currentWords);
+  renderGrid();
+};
+
+// Export / Import Custom Words
+document.getElementById('btnExportWords').onclick = () => {
+  if (state.customSets.length === 0) return alert('ยังไม่มีชุดคำที่เพิ่มเองครับ');
+  const dataStr = JSON.stringify(state.customSets);
+  navigator.clipboard?.writeText(dataStr);
+  prompt('ก๊อปปี้โค้ดชุดคำของคุณเก็บไว้ได้เลย:', dataStr);
+};
+
+document.getElementById('btnImportWords').onclick = () => {
+  const raw = prompt('วางโค้ด JSON ชุดคำที่ Export มา:');
+  if (!raw) return;
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      state.customSets = state.customSets.concat(parsed);
+      localStorage.setItem('thaiRhymeCustom', JSON.stringify(state.customSets));
+      renderCustomTags();
+      updateWordCountBadge();
+      alert('นำเข้าชุดคำสำเร็จ!');
+    }
+  } catch (e) {
+    alert('รูปแบบข้อมูลไม่ถูกต้องครับ');
+  }
+};
+
+// Init
+buildVisualizer();
+renderCustomTags();
+updateWordCountBadge();
+updateSubLabel();
+generateRoundData(false);
+</script>
+</body>
+</html>
